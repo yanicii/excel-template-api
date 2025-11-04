@@ -1,7 +1,7 @@
 {
   "name": "excel-template-api",
   "version": "1.0.0",
-  "description": "Skeleton TypeScript Serverless Lambda for Excel Template API",
+  "description": "Serverless Lambda for Excel Template API",
   "main": "index.js",
   "scripts": {
     "deploy:dev": "sls deploy --stage dev",
@@ -14,12 +14,14 @@
   "type": "commonjs",
   "devDependencies": {
     "esbuild": "^0.25.11",
+    "@types/aws-lambda": "^8.10.145",
     "serverless": "^3.38.0",
     "serverless-esbuild": "^1.55.1",
     "serverless-offline": "^13.3.3",
     "typescript": "^5.9.3"
   },
   "dependencies": {
-    "xlsx-template": "^1.4.5"
+    "xlsx-template": "^1.4.5",
+    "googleapis": "^140.0.1"
   }
 }

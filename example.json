@@ -1,0 +1,6 @@
+{
+    "template": "SomeFileName",
+    "data": {
+        "key": "value"
+    }
+}
