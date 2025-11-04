@@ -62,7 +62,6 @@ export const handler: APIGatewayProxyHandler = async (event) => {
     const tplBuffer = await downloadFileBuffer(drive, templateFile.id);
     const template = new XlsxTemplate(tplBuffer);
     const sheetNumber = 1;
-    console.log(dataObj);
     template.substitute(sheetNumber, dataObj);
     const filled = template.generate({ type: 'nodebuffer' }) as Buffer;
     const outName = `${templateName.replace(/\.xlsx$/i, '')}-filled.xlsx`;
