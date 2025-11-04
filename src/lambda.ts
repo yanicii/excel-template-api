@@ -71,7 +71,7 @@ export const handler: APIGatewayProxyHandler = async (event) => {
       statusCode: 200,
       isBase64Encoded: true as any,
       headers: {
-        'Content-Type': 'application/octet-stream',
+        'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         'Content-Disposition': `attachment; filename="${outName}"`
       },
       body: b64
