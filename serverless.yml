@@ -12,6 +12,9 @@ provider:
   apiGateway:
     apiKeys:
       - EXCEL_TEMPLATE_API_KEY
+    binaryMediaTypes:
+      - application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+      - application/octet-stream
 
 functions:
   excel-template-api:
