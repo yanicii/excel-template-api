@@ -1,0 +1,46 @@
+service: excel-template-api
+frameworkVersion: '3'
+
+provider:
+  name: aws
+  runtime: nodejs20.x
+  region: eu-central-1
+  apiGateway:
+    apiKeys:
+      - EXCEL_TEMPLATE_API_KEY
+
+functions:
+  excel-template-api:
+    handler: src/lambda.handler
+    memorySize: 2048
+    timeout: 20
+    events:
+      - http:
+          path: template
+          method: post
+          private: true
+          cors:
+            origins:
+              - '*'
+            headers:
+              - Content-Type
+              - X-Api-Key
+              - Authorization
+            allowCredentials: false
+            methods:
+              - OPTIONS
+              - POST
+
+plugins:
+  - serverless-esbuild
+  - serverless-offline
+
+custom:
+  esbuild:
+    bundle: true
+    minify: false
+    sourcemap: true
+    target: node20
+    platform: node
+    concurrency: 10
+    tsconfig: tsconfig.json
