@@ -5,16 +5,13 @@ provider:
   name: aws
   runtime: nodejs20.x
   region: eu-central-1
-  environment:
-    GDRIVE_SOURCE_FOLDER_ID: ${env:GDRIVE_SOURCE_FOLDER_ID, ''}
-    GDRIVE_TARGET_FOLDER_ID: ${env:GDRIVE_TARGET_FOLDER_ID, ''}
-    GCP_SERVICE_ACCOUNT_JSON_BASE64: ${env:GCP_SERVICE_ACCOUNT_JSON_BASE64, ''}
   apiGateway:
     apiKeys:
       - EXCEL_TEMPLATE_API_KEY
     binaryMediaTypes:
       - application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
       - application/octet-stream
+      - multipart/form-data
 
 functions:
   excel-template-api:

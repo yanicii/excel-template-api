@@ -1,70 +1,86 @@
 import { APIGatewayProxyHandler } from 'aws-lambda';
-import { google } from 'googleapis';
 import XlsxTemplate from 'xlsx-template';
 import { Readable } from 'stream';
+const Busboy = require('busboy');
 
-const SOURCE_FOLDER_ID = process.env.GDRIVE_SOURCE_FOLDER_ID || '';
-const SA_JSON_B64 = process.env.GCP_SERVICE_ACCOUNT_JSON_BASE64 || '';
+const parseMultipart = (event: any): Promise<{ templateBuffer: Buffer | null; templateFilename: string | null; valuesObj: Record<string, any> | null; }> => {
+  return new Promise((resolve, reject) => {
+    try {
+      const headers = event.headers || {};
+      const contentType = headers['Content-Type'] || headers['content-type'];
+      if (!contentType || !contentType.startsWith('multipart/form-data')) {
+        return resolve({ templateBuffer: null, templateFilename: null, valuesObj: null });
+      }
 
-const auth = async () => {
-  if (SA_JSON_B64) {
-    const creds = JSON.parse(Buffer.from(SA_JSON_B64, 'base64').toString('utf8'));
-    const ga = new google.auth.GoogleAuth({ credentials: creds as any, scopes: ['https://www.googleapis.com/auth/drive'] });
-    return await ga.getClient();
-  }
-  const ga = new google.auth.GoogleAuth({ scopes: ['https://www.googleapis.com/auth/drive'] });
-  return await ga.getClient();
+      const bb = Busboy({ headers: { 'content-type': contentType } } as any);
+      const chunks: Buffer[] = [];
+      let templateBuffer: Buffer | null = null;
+      let templateFilename: string | null = null;
+      let valuesText: string | null = null;
+
+      bb.on('file', (name: string, file: NodeJS.ReadableStream, info: { filename: string; encoding: string; mimeType: string }) => {
+        if (name === 'template') {
+          templateFilename = info?.filename || null;
+          (file as any).on('data', (d: Buffer) => {
+            chunks.push(d);
+          });
+          (file as any).on('end', () => {
+            templateBuffer = Buffer.concat(chunks);
+          });
+        } else {
+          file.resume();
+        }
+      });
+
+      bb.on('field', (name: string, val: string) => {
+        if (name === 'values') {
+          valuesText = val;
+        }
+      });
+
+      bb.on('error', (err: any) => reject(err));
+      bb.on('finish', () => {
+        let valuesObj: Record<string, any> | null = null;
+        if (valuesText) {
+          try {
+            valuesObj = JSON.parse(valuesText);
+          } catch (e) {
+            return reject(new Error('Invalid JSON in values field'));
+          }
+        }
+        resolve({ templateBuffer, templateFilename, valuesObj });
+      });
+
+      const body = event.isBase64Encoded ? Buffer.from(event.body, 'base64') : Buffer.from(event.body);
+      const stream = new Readable();
+      stream.push(body);
+      stream.push(null);
+      stream.pipe(bb);
+    } catch (e) {
+      reject(e);
+    }
+  });
 };
-
-const findFileByName = async (drive: any, name: string, folderId: string) => {
-  const qParts = [
-    `name = '${name.replace(/'/g, "\\'")}'`,
-    `'${folderId}' in parents`,
-    "trashed = false"
-  ];
-  const res = await drive.files.list({ q: qParts.join(' and '), fields: 'files(id, name)' });
-  return res.data.files && res.data.files.length ? res.data.files[0] : null;
-};
-
-const downloadFileBuffer = async (drive: any, fileId: string) => {
-  const res = await drive.files.get({ fileId, alt: 'media' }, { responseType: 'arraybuffer' });
-  return Buffer.from(res.data as ArrayBuffer);
-};
-
-// No upload function needed when returning file in response
 
 export const handler: APIGatewayProxyHandler = async (event) => {
   try {
     if (!event.body) {
       return { statusCode: 400, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ error: 'Missing body' }) };
     }
-    const payload = JSON.parse(event.body);
-    const templateName: string = payload?.template;
-    const dataObj: Record<string, any> = payload?.data;
-    if (!templateName || typeof templateName !== 'string') {
-      return { statusCode: 400, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ error: 'template must be a string' }) };
+    const { templateBuffer, templateFilename, valuesObj } = await parseMultipart(event);
+    if (!templateBuffer) {
+      return { statusCode: 400, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ error: 'Missing template file in multipart field "template"' }) };
     }
-    if (!dataObj || typeof dataObj !== 'object') {
-      return { statusCode: 400, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ error: 'data must be an object' }) };
-    }
-    if (!SOURCE_FOLDER_ID) {
-      return { statusCode: 500, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ error: 'Missing Google Drive source folder configuration' }) };
+    if (!valuesObj || typeof valuesObj !== 'object') {
+      return { statusCode: 400, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ error: 'Missing or invalid JSON object in multipart field "values"' }) };
     }
 
-    const client = await auth();
-    const drive = google.drive({ version: 'v3', auth: client });
-
-    const templateFile = await findFileByName(drive, templateName, SOURCE_FOLDER_ID);
-    if (!templateFile?.id) {
-      return { statusCode: 404, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ error: 'Template not found' }) };
-    }
-
-    const tplBuffer = await downloadFileBuffer(drive, templateFile.id);
-    const template = new XlsxTemplate(tplBuffer);
+    const template = new XlsxTemplate(templateBuffer);
     const sheetNumber = 1;
-    template.substitute(sheetNumber, dataObj);
+    template.substitute(sheetNumber, valuesObj);
     const filled = template.generate({ type: 'nodebuffer' }) as Buffer;
-    const outName = `${templateName.replace(/\.xlsx$/i, '')}-filled.xlsx`;
+    const baseName = (templateFilename || 'template').replace(/\.xlsx$/i, '');
+    const outName = `${baseName}-filled.xlsx`;
     const b64 = filled.toString('base64');
 
     return {
