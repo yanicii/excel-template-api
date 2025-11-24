@@ -15,7 +15,7 @@
   "devDependencies": {
     "esbuild": "^0.25.11",
     "@types/busboy": "^1.5.4",
-    "@types/aws-lambda": "^8.10.145",
+    "@types/aws-lambda": "^8.10.159",
     "serverless": "^3.38.0",
     "serverless-esbuild": "^1.55.1",
     "serverless-offline": "^13.3.3",
