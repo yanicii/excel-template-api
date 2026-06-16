@@ -1,0 +1,10 @@
+{
+  "name": "excel-template-api-fn",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Runtime dependencies for the excel-template-api Lambda function.",
+  "dependencies": {
+    "busboy": "^1.6.0",
+    "xlsx-template": "^1.4.5"
+  }
+}

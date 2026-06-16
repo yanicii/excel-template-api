@@ -1,25 +1,30 @@
 name: main
+
+# Continuous checks: lint (typecheck) + tests for src/ and cdk/.
+# Runs on every push to main and on pull requests. Deployment lives in
+# deploy.yml (manual, with dev/prod checkboxes).
 on:
-  workflow_dispatch:
   push:
     branches:
       - main
+  pull_request:
+  workflow_dispatch:
+
 jobs:
-  deploy-dev:
-    name: deploy dev
+  check:
+    name: lint & test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
-          node-version: 20
-      - run: npm ci
-      - run: npm run deploy:dev
-        env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          GDRIVE_SOURCE_FOLDER_ID: 15TUE4x4hnbntX6athKTMmBnRc6oC3crX
-          GDRIVE_TARGET_FOLDER_ID: 15TUE4x4hnbntX6athKTMmBnRc6oC3crX
-          GCP_SERVICE_ACCOUNT_JSON_BASE64: ${{ secrets.GCP_SERVICE_ACCOUNT_JSON_BASE64 }}
-
-          
+          node-version: 22
+      - run: npm install
+      - run: cd src/excel-template-api && npm install && cd ../..
+      - run: npm run cdk:install
+      # Lint = typecheck (no ESLint configured). Covers src/ and cdk/.
+      - run: npm run typecheck
+      - run: npm run cdk:typecheck
+      # Tests: template-filling logic + synthesized CDK stack.
+      - run: npm test
+      - run: npm run cdk:test

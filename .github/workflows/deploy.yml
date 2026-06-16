@@ -1,0 +1,76 @@
+name: deploy
+
+# Manual-only. Start from Actions -> "deploy" -> "Run workflow", then tick which
+# environments to deploy. `check` always runs; each deploy runs only if its box
+# is ticked AND check passed. (Required-reviewer environment gates need a public
+# repo or a paid plan, so the deploy choice is made here, up front, instead.)
+on:
+  workflow_dispatch:
+    inputs:
+      deploy_dev:
+        description: Deploy to dev after checks pass
+        type: boolean
+        default: false
+      deploy_prod:
+        description: Deploy to prod after checks pass
+        type: boolean
+        default: false
+
+jobs:
+  check:
+    name: lint & test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: npm install
+      - run: cd src/excel-template-api && npm install && cd ../..
+      - run: npm run cdk:install
+      # Lint = typecheck (no ESLint configured). Covers src/ and cdk/.
+      - run: npm run typecheck
+      - run: npm run cdk:typecheck
+      # Tests: template-filling logic + synthesized CDK stack.
+      - run: npm test
+      - run: npm run cdk:test
+
+  deploy-dev:
+    name: deploy dev
+    needs: check
+    if: ${{ inputs.deploy_dev }}
+    runs-on: ubuntu-latest
+    environment: dev
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: npm install
+      - run: cd src/excel-template-api && npm install && cd ../..
+      - run: npm run cdk:install
+      - run: npm run cdk:deploy:dev
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_REGION: eu-central-1
+
+  deploy-prod:
+    name: deploy prod
+    needs: check
+    if: ${{ inputs.deploy_prod }}
+    runs-on: ubuntu-latest
+    environment: prod
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: npm install
+      - run: cd src/excel-template-api && npm install && cd ../..
+      - run: npm run cdk:install
+      - run: npm run cdk:deploy:prod
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_REGION: eu-central-1

@@ -107,8 +107,9 @@ dist
 # Docusaurus cache and generated files
 .docusaurus
 
-# Serverless directories
-.serverless/
+# CDK
+cdk.out/
+.build/
 
 # FuseBox cache
 .fusebox/

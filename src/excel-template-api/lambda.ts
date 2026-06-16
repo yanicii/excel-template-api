@@ -3,6 +3,18 @@ import XlsxTemplate from 'xlsx-template';
 import { Readable } from 'stream';
 const Busboy = require('busboy');
 
+const CORS_HEADERS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'Content-Type, X-Api-Key, Authorization',
+  'Access-Control-Allow-Methods': 'OPTIONS, POST',
+};
+
+const jsonError = (statusCode: number, error: string, details?: string) => ({
+  statusCode,
+  headers: { 'Content-Type': 'application/json', ...CORS_HEADERS },
+  body: JSON.stringify(details ? { error, details } : { error }),
+});
+
 const parseMultipart = (event: any): Promise<{ templateBuffer: Buffer | null; templateFilename: string | null; valuesObj: Record<string, any> | null; }> => {
   return new Promise((resolve, reject) => {
     try {
@@ -63,16 +75,32 @@ const parseMultipart = (event: any): Promise<{ templateBuffer: Buffer | null; te
 };
 
 export const handler: APIGatewayProxyHandler = async (event) => {
+  const method = event.httpMethod || (event as any).requestContext?.http?.method;
+  if (method === 'OPTIONS') {
+    return { statusCode: 200, headers: CORS_HEADERS, body: '' };
+  }
+
   try {
     if (!event.body) {
-      return { statusCode: 400, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ error: 'Missing body' }) };
+      return jsonError(400, 'Missing body');
     }
-    const { templateBuffer, templateFilename, valuesObj } = await parseMultipart(event);
+
+    let parsed;
+    try {
+      parsed = await parseMultipart(event);
+    } catch (err: any) {
+      // A malformed `values` JSON is a client error, not a server error.
+      if (/Invalid JSON/i.test(err?.message || '')) {
+        return jsonError(400, 'Invalid JSON in multipart field "values"');
+      }
+      throw err;
+    }
+    const { templateBuffer, templateFilename, valuesObj } = parsed;
     if (!templateBuffer) {
-      return { statusCode: 400, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ error: 'Missing template file in multipart field "template"' }) };
+      return jsonError(400, 'Missing template file in multipart field "template"');
     }
     if (!valuesObj || typeof valuesObj !== 'object') {
-      return { statusCode: 400, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ error: 'Missing or invalid JSON object in multipart field "values"' }) };
+      return jsonError(400, 'Missing or invalid JSON object in multipart field "values"');
     }
 
     const template = new XlsxTemplate(templateBuffer);
@@ -88,15 +116,12 @@ export const handler: APIGatewayProxyHandler = async (event) => {
       isBase64Encoded: true as any,
       headers: {
         'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        'Content-Disposition': `attachment; filename="${outName}"`
+        'Content-Disposition': `attachment; filename="${outName}"`,
+        ...CORS_HEADERS,
       },
       body: b64
     } as any;
   } catch (err: any) {
-    return {
-      statusCode: 500,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ error: 'Internal error', details: err?.message || String(err) })
-    };
+    return jsonError(500, 'Internal error', err?.message || String(err));
   }
 };

@@ -1,28 +1,39 @@
 {
   "name": "excel-template-api",
   "version": "1.0.0",
-  "description": "Serverless Lambda for Excel Template API",
-  "main": "index.js",
-  "scripts": {
-    "deploy:dev": "sls deploy --stage dev",
-    "deploy:prod": "sls deploy --stage prod",
-    "offline": "sls offline"
-  },
-  "keywords": [],
+  "description": "Fill an .xlsx template with values and download the result — a stateless Excel templating API on AWS Lambda.",
+  "license": "MIT",
   "author": "",
-  "license": "ISC",
   "type": "commonjs",
-  "devDependencies": {
-    "esbuild": "^0.25.11",
-    "@types/busboy": "^1.5.4",
-    "@types/aws-lambda": "^8.10.145",
-    "serverless": "^3.38.0",
-    "serverless-esbuild": "^1.55.1",
-    "serverless-offline": "^13.3.3",
-    "typescript": "^5.9.3"
+  "scripts": {
+    "dev": "IS_OFFLINE=true tsx src/local/server.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "jest",
+    "cdk:typecheck": "npm --prefix cdk run typecheck",
+    "cdk:install": "npm --prefix cdk ci",
+    "cdk:test": "npm --prefix cdk test",
+    "cdk:synth": "npm --prefix cdk run synth",
+    "cdk:deploy:dev": "npm --prefix cdk run deploy:dev",
+    "cdk:deploy:prod": "npm --prefix cdk run deploy:prod"
   },
-  "dependencies": {
-    "xlsx-template": "^1.4.5",
-    "busboy": "^1.6.0"
+  "keywords": [
+    "excel",
+    "xlsx",
+    "template",
+    "aws-lambda",
+    "cdk"
+  ],
+  "devDependencies": {
+    "@types/aws-lambda": "^8.10.156",
+    "@types/busboy": "^1.5.4",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^24.7.2",
+    "busboy": "^1.6.0",
+    "esbuild": "^0.28.1",
+    "jest": "^30.0.0",
+    "ts-jest": "^29.4.11",
+    "tsx": "^4.19.2",
+    "typescript": "^5.9.3",
+    "xlsx-template": "^1.4.5"
   }
 }

@@ -1,0 +1,104 @@
+openapi: 3.0.3
+info:
+  title: excel-template-api
+  version: 1.0.0
+  description: |
+    Stateless Excel templating API. POST an `.xlsx` template (with `${placeholder}`
+    tokens) and a JSON object of values as `multipart/form-data`; get the filled
+    workbook back as a binary `.xlsx` download.
+
+    Filling is performed by the `xlsx-template` library and applies to sheet 1.
+    The endpoint is private and requires an `X-Api-Key` header.
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: https://{apiId}.execute-api.{region}.amazonaws.com/{stage}
+    description: Deployed API Gateway stage
+    variables:
+      apiId:
+        default: your-api-id
+      region:
+        default: eu-central-1
+      stage:
+        default: dev
+  - url: http://localhost:3000
+    description: Local dev server (npm run dev) — does NOT enforce the API key
+
+security:
+  - ApiKeyAuth: []
+
+paths:
+  /template:
+    post:
+      summary: Fill an xlsx template with values
+      operationId: fillTemplate
+      description: |
+        Substitutes the JSON `values` into the `${placeholder}` tokens on sheet 1
+        of the uploaded `template` workbook and returns the filled `.xlsx`.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [template, values]
+              properties:
+                template:
+                  type: string
+                  format: binary
+                  description: The `.xlsx` template workbook.
+                values:
+                  type: string
+                  description: A JSON object whose keys match the placeholders.
+                  example: '{"grandpa":"Werner"}'
+      responses:
+        '200':
+          description: The filled workbook.
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+              description: 'attachment; filename="<original>-filled.xlsx"'
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+        '400':
+          description: Missing body, missing `template` part, or missing/invalid `values` JSON.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Substitution or workbook generation failed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    options:
+      summary: CORS preflight
+      operationId: templatePreflight
+      security: []
+      responses:
+        '200':
+          description: CORS preflight response.
+
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-Api-Key
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+          example: Missing template file in multipart field "template"
+        details:
+          type: string
+          description: Present on 500 responses; the underlying error message.

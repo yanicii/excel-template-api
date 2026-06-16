@@ -1,0 +1,26 @@
+{
+  "name": "excel-template-api-cdk",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "jest",
+    "cdk": "cdk",
+    "deploy:dev": "cdk deploy --all --require-approval never -c stage=dev",
+    "deploy:prod": "cdk deploy --all --require-approval never -c stage=prod",
+    "synth": "cdk synth -c stage=dev"
+  },
+  "devDependencies": {
+    "aws-cdk": "^2.181.1",
+    "aws-cdk-lib": "^2.181.1",
+    "constructs": "^10.4.2",
+    "esbuild": "^0.28.1",
+    "jest": "^30.0.0",
+    "ts-jest": "^29.4.11",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.7.3",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^22.13.1"
+  }
+}
