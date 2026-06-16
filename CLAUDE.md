@@ -85,6 +85,11 @@ the handler at the repo root.
   binary. API Gateway base64-encodes them when the content type is in
   `binaryMediaTypes`; the handler reads `event.body` via `Buffer.from(body, 'base64')`
   on the way in and sets `isBase64Encoded: true` on the way out.
+- **`Accept` header governs the response decode**: for a REST API, API Gateway
+  only decodes the base64 response back into binary when the **request's `Accept`
+  header matches** one of `binaryMediaTypes`. Callers must send e.g.
+  `Accept: application/octet-stream`; otherwise they receive the base64 text. This
+  was verified against the deployed dev stack.
 - **Sheet 1 only**: substitution targets sheet index 1 (`xlsx-template` is
   1-based). Multi-sheet templating would need to loop over sheets.
 - **CORS / OPTIONS**: the handler short-circuits `OPTIONS` to `200`; the CDK

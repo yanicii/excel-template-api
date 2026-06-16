@@ -15,10 +15,16 @@ The endpoint is private and requires an `X-Api-Key` header.
 ```bash
 curl -X POST "https://<api-id>.execute-api.eu-central-1.amazonaws.com/dev/template" \
   -H "X-Api-Key: $EXCEL_TEMPLATE_API_KEY" \
+  -H "Accept: application/octet-stream" \
   -F "template=@./examples/Template.xlsx;type=application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" \
   -F 'values={"grandpa":"Werner"}' \
   -o filled.xlsx
 ```
+
+> **Send an `Accept` header that matches a binary media type** (e.g.
+> `application/octet-stream` or the xlsx sheet type). API Gateway only base64-decodes
+> the response into a real binary `.xlsx` when the request's `Accept` matches one of
+> the API's `binaryMediaTypes`; without it you'll get the base64 text instead.
 
 The base URL is printed as the `ApiUrl` output of `cdk deploy` (locally,
 `npm run dev` serves at `http://localhost:3000`). The API key is created by API
@@ -101,7 +107,7 @@ async function fillTemplate(templatePath: string, values: Record<string, unknown
 
   const res = await fetch(`${BASE_URL}/template`, {
     method: 'POST',
-    headers: { 'X-Api-Key': API_KEY },
+    headers: { 'X-Api-Key': API_KEY, Accept: 'application/octet-stream' },
     body: form,
   });
   if (!res.ok) throw new Error(`template fill failed: ${res.status}`);
