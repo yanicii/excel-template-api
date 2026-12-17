@@ -6,5 +6,10 @@
   "dependencies": {
     "busboy": "^1.6.0",
     "xlsx-template": "^1.4.5"
+  },
+  "overrides": {
+    "xlsx-template": {
+      "image-size": "^2.0.3"
+    }
   }
 }
